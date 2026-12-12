@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+from homeassistant.helpers.translation import async_get_translations
 from plugp100.discovery import DiscoveredDevice
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -128,3 +129,69 @@ def test_schema_marker_descriptions_are_mappings(schema: vol.Schema) -> None:
         for key in schema.schema
         if isinstance(key, vol.Marker)
     )
+
+
+HOST_DESCRIPTION = "The IP address of your tapo device (must be static)"
+USERNAME_DESCRIPTION = "The username used with Tapo App, so your email"
+PASSWORD_DESCRIPTION = "The password used with Tapo App"
+SCAN_INTERVAL_DESCRIPTION = "Polling rate in seconds (e.g. 0.5 seconds means 500ms)"
+
+
+@pytest.mark.parametrize(
+    ("category", "step_id", "schema", "expected"),
+    [
+        pytest.param(
+            "config",
+            "user",
+            STEP_USER_DATA_SCHEMA,
+            {
+                CONF_HOST: HOST_DESCRIPTION,
+                CONF_USERNAME: USERNAME_DESCRIPTION,
+                CONF_PASSWORD: PASSWORD_DESCRIPTION,
+            },
+            id="user",
+        ),
+        pytest.param(
+            "config",
+            "discovery_auth_confirm",
+            STEP_AUTH_DATA_SCHEMA,
+            {
+                CONF_USERNAME: USERNAME_DESCRIPTION,
+                CONF_PASSWORD: PASSWORD_DESCRIPTION,
+            },
+            id="discovery_auth_confirm",
+        ),
+        pytest.param(
+            "config",
+            "advanced_config",
+            STEP_ADVANCED_CONFIGURATION,
+            {CONF_SCAN_INTERVAL: SCAN_INTERVAL_DESCRIPTION},
+            id="advanced_config",
+        ),
+        pytest.param(
+            "options",
+            "init",
+            step_options(MockConfigEntry(domain=DOMAIN, data={CONF_HOST: IP_ADDRESS})),
+            {
+                CONF_HOST: HOST_DESCRIPTION,
+                CONF_SCAN_INTERVAL: SCAN_INTERVAL_DESCRIPTION,
+            },
+            id="options_init",
+        ),
+    ],
+)
+async def test_schema_fields_have_translated_descriptions(
+    hass: HomeAssistant,
+    category: str,
+    step_id: str,
+    schema: vol.Schema,
+    expected: dict[str, str],
+) -> None:
+    """Every form field shows its help text from translations."""
+    translations = await async_get_translations(hass, "en", category, [DOMAIN])
+    prefix = f"component.{DOMAIN}.{category}.step.{step_id}.data_description"
+
+    assert {str(key) for key in schema.schema} == set(expected)
+    assert {
+        field: translations.get(f"{prefix}.{field}") for field in expected
+    } == expected
