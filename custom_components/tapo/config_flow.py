@@ -39,23 +39,16 @@ _LOGGER = logging.getLogger(__name__)
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
-        vol.Required(
-            CONF_HOST,
-            description="The IP address of your tapo device (must be static)",
-        ): str,
-        vol.Required(
-            CONF_USERNAME, description="The username used with Tapo App, so your email"
-        ): str,
-        vol.Required(CONF_PASSWORD, description="The password used with Tapo App"): str,
+        vol.Required(CONF_HOST): str,
+        vol.Required(CONF_USERNAME): str,
+        vol.Required(CONF_PASSWORD): str,
     }
 )
 
 STEP_AUTH_DATA_SCHEMA = vol.Schema(
     {
-        vol.Required(
-            CONF_USERNAME, description="The username used with Tapo App, so your email"
-        ): str,
-        vol.Required(CONF_PASSWORD, description="The password used with Tapo App"): str,
+        vol.Required(CONF_USERNAME): str,
+        vol.Required(CONF_PASSWORD): str,
     }
 )
 
@@ -63,7 +56,6 @@ STEP_ADVANCED_CONFIGURATION = vol.Schema(
     {
         vol.Optional(
             CONF_SCAN_INTERVAL,
-            description="Polling rate in seconds (e.g. 0.5 seconds means 500ms)",
             default=DEFAULT_POLLING_RATE_S,
         ): vol.All(vol.Coerce(float), vol.Clamp(min=0)),
     }
@@ -75,12 +67,10 @@ def step_options(entry: config_entries.ConfigEntry) -> vol.Schema:
         {
             vol.Required(
                 CONF_HOST,
-                description="The IP address of your tapo device (must be static)",
                 default=entry.data.get(CONF_HOST),
             ): str,
             vol.Optional(
                 CONF_SCAN_INTERVAL,
-                description="Polling rate in seconds (e.g. 0.5 seconds means 500ms)",
                 default=entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_POLLING_RATE_S),
             ): vol.All(vol.Coerce(float), vol.Clamp(min=1)),
         }

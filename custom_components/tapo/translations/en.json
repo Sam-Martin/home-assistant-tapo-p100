@@ -19,6 +19,11 @@
           "username": "Tapo App Username (email)",
           "track_device_mac": "Experimental: Try to track device dynamic ip using MAC address. (Your HA must be able to access to same network of device)",
           "advanced_settings": "Advanced settings"
+        },
+        "data_description": {
+          "host": "The IP address of your tapo device (must be static)",
+          "username": "The username used with Tapo App, so your email",
+          "password": "The password used with Tapo App"
         }
       },
       "discovery_auth_confirm": {
@@ -27,6 +32,10 @@
         "data": {
           "password": "Tapo App Password",
           "username": "Tapo App Username (email)"
+        },
+        "data_description": {
+          "username": "The username used with Tapo App, so your email",
+          "password": "The password used with Tapo App"
         }
       },
       "advanced_config": {
@@ -34,6 +43,9 @@
         "description": "By customizing the polling rate unexpected behavior could happens. The device could even become unresponsive for a while.",
         "data": {
           "scan_interval": "Refresh rate in seconds"
+        },
+        "data_description": {
+          "scan_interval": "Polling rate in seconds (e.g. 0.5 seconds means 500ms)"
         }
       }
     }
@@ -52,6 +64,10 @@
           "username": "Tapo App Username (email)",
           "track_device_mac": "Try to track device dynamic ip using MAC address. (Your HA must be able to access to same network of device)",
           "scan_interval": "Refresh rate in seconds"
+        },
+        "data_description": {
+          "host": "The IP address of your tapo device (must be static)",
+          "scan_interval": "Polling rate in seconds (e.g. 0.5 seconds means 500ms)"
         }
       }
     }

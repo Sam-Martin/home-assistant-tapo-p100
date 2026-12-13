@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from unittest.mock import AsyncMock, patch
 
 from homeassistant import config_entries
@@ -6,8 +7,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+from homeassistant.helpers.translation import async_get_translations
 from plugp100.discovery import DiscoveredDevice
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+import voluptuous as vol
 
 from custom_components.tapo import (
     CONF_DISCOVERED_DEVICE_INFO,
@@ -15,6 +19,12 @@ from custom_components.tapo import (
     CONF_MAC,
     DEFAULT_POLLING_RATE_S,
     DOMAIN,
+)
+from custom_components.tapo.config_flow import (
+    STEP_ADVANCED_CONFIGURATION,
+    STEP_AUTH_DATA_SCHEMA,
+    STEP_USER_DATA_SCHEMA,
+    step_options,
 )
 from custom_components.tapo.const import STEP_DISCOVERY_REQUIRE_AUTH
 
@@ -98,3 +108,90 @@ async def test_discovery_ip_change_dhcp(
         assert discovery_result["type"] is FlowResultType.ABORT
         assert discovery_result["reason"] == "already_configured"
         assert mock_config_entry.data[CONF_HOST] == "127.0.0.2"
+
+
+@pytest.mark.parametrize(
+    "schema",
+    [
+        pytest.param(STEP_USER_DATA_SCHEMA, id="user"),
+        pytest.param(STEP_AUTH_DATA_SCHEMA, id="discovery_auth_confirm"),
+        pytest.param(STEP_ADVANCED_CONFIGURATION, id="advanced_config"),
+        pytest.param(
+            step_options(MockConfigEntry(domain=DOMAIN, data={CONF_HOST: IP_ADDRESS})),
+            id="options_init",
+        ),
+    ],
+)
+def test_schema_marker_descriptions_are_mappings(schema: vol.Schema) -> None:
+    """Field descriptions belong in translations; markers only carry mappings."""
+    assert all(
+        key.description is None or isinstance(key.description, Mapping)
+        for key in schema.schema
+        if isinstance(key, vol.Marker)
+    )
+
+
+HOST_DESCRIPTION = "The IP address of your tapo device (must be static)"
+USERNAME_DESCRIPTION = "The username used with Tapo App, so your email"
+PASSWORD_DESCRIPTION = "The password used with Tapo App"
+SCAN_INTERVAL_DESCRIPTION = "Polling rate in seconds (e.g. 0.5 seconds means 500ms)"
+
+
+@pytest.mark.parametrize(
+    ("category", "step_id", "schema", "expected"),
+    [
+        pytest.param(
+            "config",
+            "user",
+            STEP_USER_DATA_SCHEMA,
+            {
+                CONF_HOST: HOST_DESCRIPTION,
+                CONF_USERNAME: USERNAME_DESCRIPTION,
+                CONF_PASSWORD: PASSWORD_DESCRIPTION,
+            },
+            id="user",
+        ),
+        pytest.param(
+            "config",
+            "discovery_auth_confirm",
+            STEP_AUTH_DATA_SCHEMA,
+            {
+                CONF_USERNAME: USERNAME_DESCRIPTION,
+                CONF_PASSWORD: PASSWORD_DESCRIPTION,
+            },
+            id="discovery_auth_confirm",
+        ),
+        pytest.param(
+            "config",
+            "advanced_config",
+            STEP_ADVANCED_CONFIGURATION,
+            {CONF_SCAN_INTERVAL: SCAN_INTERVAL_DESCRIPTION},
+            id="advanced_config",
+        ),
+        pytest.param(
+            "options",
+            "init",
+            step_options(MockConfigEntry(domain=DOMAIN, data={CONF_HOST: IP_ADDRESS})),
+            {
+                CONF_HOST: HOST_DESCRIPTION,
+                CONF_SCAN_INTERVAL: SCAN_INTERVAL_DESCRIPTION,
+            },
+            id="options_init",
+        ),
+    ],
+)
+async def test_schema_fields_have_translated_descriptions(
+    hass: HomeAssistant,
+    category: str,
+    step_id: str,
+    schema: vol.Schema,
+    expected: dict[str, str],
+) -> None:
+    """Every form field shows its help text from translations."""
+    translations = await async_get_translations(hass, "en", category, [DOMAIN])
+    prefix = f"component.{DOMAIN}.{category}.step.{step_id}.data_description"
+
+    assert {str(key) for key in schema.schema} == set(expected)
+    assert {
+        field: translations.get(f"{prefix}.{field}") for field in expected
+    } == expected
